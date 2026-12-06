@@ -4,6 +4,8 @@ A spec for building an app similar to **PicStory** (demo video: `p7AOrIF1DNQ`), 
 Evidence base: [transcript](transcript.md) and the [screenshots](screenshots/) extracted from the demo recording.
 References like **[S14]** point to `docs/screenshots/14-*.jpg`.
 
+> **Decisions made.** See [DECISIONS.md](DECISIONS.md): name EmaStories, English only, PWA, one child per account. It overrides sections 4 and 7 where they differ. Mockups: [DESIGN.md](DESIGN.md).
+
 > **Provenance note.** Everything in section 3 ("Observed behaviour") comes from the video. Section 4 onwards
 > is *my proposal* for building it; items marked **(assumption)** were not shown in the video and need your decision.
 > The video shows a polished demo, so back-end behaviour (how the AI works, what is stored, auth) is inferred, not observed.
