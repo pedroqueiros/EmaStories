@@ -8,15 +8,15 @@ Answers to the open questions in `REQUIREMENTS.md` section 7. **Owner-decided** 
 | 2 | Languages | **English only** for UI, stories, speech recognition and read-aloud. All copy goes through i18n from day one so Portuguese can be added later. | Owner-decided |
 | 3 | Platform | **PWA** (React + TypeScript + Vite), mobile-first portrait | Owner-decided |
 | 4 | Children per account | **One child per account** in v1. Keep `child_id` in the data model so several children can be added later without a migration. | Owner-decided |
-| 5 | Back end | **Supabase** (Auth, Postgres, Storage, Edge Functions) in an EU region | Default |
-| 6 | AI | Anthropic Claude API, called **only from an Edge Function**. Structured output (JSON schema / tool use). | Default |
+| 5 | Back end | **Cloudflare**: one Worker serves the PWA (static assets) and `/api/*`; **D1** (SQL) with an EU location hint; **R2** for photos in the EU jurisdiction. Replaces Supabase. | Owner-decided |
+| 6 | AI | Anthropic Claude API, called **only from the Worker** (key in a Worker secret). Structured output (JSON schema / tool use). | Default |
 | 7 | Speech to text | Web Speech API where available; typing is always a fallback. Server transcription is a later add-on. | Default |
 | 8 | Text to speech | Web Speech Synthesis (works offline in the child view) | Default |
 | 9 | Pictures | ARASAAC through a server-side cache, then personal photos (see `REQUIREMENTS.md` FR-6.4). The AI only returns keywords. | Default |
 | 10 | Licence | ARASAAC is CC BY-NC-SA: **non-commercial pilot only** until a licence or alternative picture source is chosen. Attribution is always shown. | Default |
 | 11 | Story types | **Social story only** in v1. Home categories are labels for filtering saved stories. | Default |
 | 12 | Sharing | **None** in v1 (single caregiver per account) | Default |
-| 13 | Auth | Email + password (Supabase Auth). No social login in v1. | Default |
+| 13 | Auth | Email + password, implemented in the Worker: PBKDF2-SHA256 (100k iterations, per-user salt), random session tokens stored hashed in D1, `HttpOnly; Secure; SameSite=Lax` cookie. No social login in v1. Because Supabase Auth is gone, this is our code: keep it small and tested. | Default |
 | 14 | Analytics | None in v1. No third-party trackers (child data). | Default |
 | 15 | Child view offline | Saved stories and their pictures are cached for offline use (service worker) | Default |
 

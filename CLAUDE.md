@@ -10,13 +10,13 @@ Voice-first Social Story app for caregivers of autistic children. The caregiver 
 `picstory-small.mp4` is the demo recording (reference only).
 
 ## Stack
-React + TypeScript + Vite PWA · Supabase (Auth, Postgres, Storage, Edge Functions, EU region) · Anthropic Claude API from Edge Functions only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. English only, but all copy goes through i18n.
+React + TypeScript + Vite PWA · Cloudflare (Worker + static assets, D1, R2, EU) · Anthropic Claude API from the Worker only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. English only, but all copy goes through i18n.
 
 ## Planned layout (create as you go, do not scaffold everything at once)
 ```
 apps/web/            React PWA (src/{screens,components,features,lib,i18n}, public/)
 packages/shared/     Story types + zod schemas shared by web and functions
-supabase/            migrations/, functions/ (generate-story, rewrite-story, add-step, edit-story, pictogram-search), seed.sql
+apps/api/            Cloudflare Worker: src/ (routes: auth, profile, photos, later generate-story, rewrite-story, add-step, edit-story, pictogram-search), migrations/ (D1), wrangler.toml
 docs/                requirements, decisions, design, mockups, screenshots
 ```
 pnpm workspaces. Strict TypeScript. Tests: Vitest for logic, Playwright for the end-to-end flow.
@@ -27,11 +27,14 @@ pnpm workspaces. Strict TypeScript. Tests: Vitest for logic, Playwright for the 
 - The AI **asks instead of guessing** when a material fact is missing (FR-4.5). Sentences are at most 12 words, literal, positive, no idioms, no "must/should" aimed at the child.
 - Nothing reaches the child view until the caregiver opens it (NFR-3).
 - Never store audio. Never add third-party trackers.
-- Anthropic API key lives only in Edge Function secrets, never in the client.
+- Anthropic API key lives only in Worker secrets, never in the client.
 - ARASAAC attribution ("Pictograms: Sergio Palao / ARASAAC, CC BY-NC-SA") shown on the review screen; non-commercial pilot only.
 
 ## UI rules
 Follow `docs/DESIGN.md`. Tap targets at least 48 px, contrast at least 4.5:1, calm motion with `prefers-reduced-motion` respected, one-handed use. Real `<button>`/`<a>`; label icon-only buttons.
+
+## Run locally
+`pnpm install`, then `pnpm migrate:local`, `pnpm dev:api` (Worker on :8787) and `pnpm dev` (Vite proxies `/api`). First deploy: `wrangler d1 create emastories --location=weur`, `wrangler r2 bucket create emastories-photos --jurisdiction eu` (name must match `wrangler.toml`), put the real D1 id in `wrangler.toml`, `pnpm build`, `wrangler deploy`.
 
 ## Build order
 Follow REQUIREMENTS section 4.4. Start with step 1 (static screens with mock data, child view first), so the UI can be reviewed before the back end exists.
