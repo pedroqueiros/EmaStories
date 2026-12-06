@@ -8,7 +8,7 @@ Answers to the open questions in `REQUIREMENTS.md` section 7. **Owner-decided** 
 | 2 | Languages | **English only** for UI, stories, speech recognition and read-aloud. All copy goes through i18n from day one so Portuguese can be added later. | Owner-decided |
 | 3 | Platform | **PWA** (React + TypeScript + Vite), mobile-first portrait | Owner-decided |
 | 4 | Children per account | **One child per account** in v1. Keep `child_id` in the data model so several children can be added later without a migration. | Owner-decided |
-| 5 | Back end | **Cloudflare**: one Worker serves the PWA (static assets) and `/api/*`; **D1** (SQL) with an EU location hint; **R2** for photos in the EU jurisdiction. Replaces Supabase. | Owner-decided |
+| 5 | Back end | **Cloudflare**: one Worker serves the PWA (static assets) and `/api/*`; **D1** (SQL) with an EU location hint; small photos (resized to 800 px, max 400 KB) stored as BLOBs in D1, so no paid R2 plan is needed; move to R2 if volume grows. Replaces Supabase. | Owner-decided |
 | 6 | AI | Anthropic Claude API, called **only from the Worker** (key in a Worker secret). Structured output (JSON schema / tool use). | Default |
 | 7 | Speech to text | Web Speech API where available; typing is always a fallback. Server transcription is a later add-on. | Default |
 | 8 | Text to speech | Web Speech Synthesis (works offline in the child view) | Default |

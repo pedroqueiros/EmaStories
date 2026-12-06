@@ -4,7 +4,6 @@ import { isJpeg } from "./photo";
 
 export interface Env {
   DB: D1Database;
-  PHOTOS: R2Bucket;
   ASSETS: Fetcher;
 }
 
@@ -136,31 +135,28 @@ export default {
         if (bytes.length > MAX_PHOTO_BYTES) return err(413, "That photo is too large.");
         if (!isJpeg(bytes)) return err(415, "Photos must be JPEG.");
         const id = crypto.randomUUID();
-        await env.PHOTOS.put(`${auth.userId}/${id}`, bytes, { httpMetadata: { contentType: "image/jpeg" } });
-        await env.DB.prepare("INSERT INTO photos (id, child_id, user_id, label, category) VALUES (?, ?, ?, ?, ?)").bind(id, child.id, auth.userId, q.data.label, q.data.category).run();
+        await env.DB.prepare("INSERT INTO photos (id, child_id, user_id, label, category, data) VALUES (?, ?, ?, ?, ?, ?)").bind(id, child.id, auth.userId, q.data.label, q.data.category, bytes).run();
         return json({ id, label: q.data.label, category: q.data.category, url: `/api/photos/${id}` } satisfies PhotoDto, 201);
       }
 
       const photo = /^\/api\/photos\/([0-9a-f-]{36})$/.exec(path);
       if (photo) {
         const id = photo[1]!;
-        const row = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND user_id = ?").bind(id, auth.userId).first();
-        if (!row) return err(404, "Not found");
         if (req.method === "GET") {
-          const obj = await env.PHOTOS.get(`${auth.userId}/${id}`);
-          if (!obj) return err(404, "Not found");
-          return new Response(obj.body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } });
+          const row = await env.DB.prepare("SELECT data FROM photos WHERE id = ? AND user_id = ?").bind(id, auth.userId).first<{ data: ArrayBuffer | number[] | null }>();
+          if (!row?.data) return err(404, "Not found");
+          const body = Array.isArray(row.data) ? new Uint8Array(row.data) : row.data;
+          return new Response(body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } });
         }
         if (req.method === "DELETE") {
-          await env.PHOTOS.delete(`${auth.userId}/${id}`);
-          await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(id).run();
+          await env.DB.prepare("DELETE FROM photos WHERE id = ? AND user_id = ?").bind(id, auth.userId).run();
           return json({ ok: true });
         }
         if (req.method === "PATCH") {
           const body = (await readJson(req)) as { label?: unknown } | null;
           const label = typeof body?.label === "string" ? body.label.trim().slice(0, 40) : "";
           if (!label) return err(400, "Give the photo a label.");
-          await env.DB.prepare("UPDATE photos SET label = ? WHERE id = ?").bind(label, id).run();
+          await env.DB.prepare("UPDATE photos SET label = ? WHERE id = ? AND user_id = ?").bind(label, id, auth.userId).run();
           return json({ ok: true });
         }
       }

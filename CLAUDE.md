@@ -10,7 +10,7 @@ Voice-first Social Story app for caregivers of autistic children. The caregiver 
 `picstory-small.mp4` is the demo recording (reference only).
 
 ## Stack
-React + TypeScript + Vite PWA · Cloudflare (Worker + static assets, D1, R2, EU) · Anthropic Claude API from the Worker only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. English only, but all copy goes through i18n.
+React + TypeScript + Vite PWA · Cloudflare (Worker + static assets, D1 incl. small photos, EU) · Anthropic Claude API from the Worker only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. English only, but all copy goes through i18n.
 
 ## Planned layout (create as you go, do not scaffold everything at once)
 ```
@@ -34,7 +34,7 @@ pnpm workspaces. Strict TypeScript. Tests: Vitest for logic, Playwright for the 
 Follow `docs/DESIGN.md`. Tap targets at least 48 px, contrast at least 4.5:1, calm motion with `prefers-reduced-motion` respected, one-handed use. Real `<button>`/`<a>`; label icon-only buttons.
 
 ## Run locally
-`pnpm install`, then `pnpm migrate:local`, `pnpm dev:api` (Worker on :8787) and `pnpm dev` (Vite proxies `/api`). First deploy: `wrangler d1 create emastories --location=weur`, `wrangler r2 bucket create emastories-photos --jurisdiction eu` (name must match `wrangler.toml`), put the real D1 id in `wrangler.toml`, `pnpm build`, `wrangler deploy`.
+`pnpm install`, then `pnpm migrate:local`, `pnpm dev:api` (Worker on :8787) and `pnpm dev` (Vite proxies `/api`). First deploy: `wrangler d1 create emastories --location=weur`, put the real D1 id in `wrangler.toml`, run each file in `apps/api/migrations/` once, `pnpm build`, `wrangler deploy`.
 
 ## Build order
 Follow REQUIREMENTS section 4.4. Start with step 1 (static screens with mock data, child view first), so the UI can be reviewed before the back end exists.

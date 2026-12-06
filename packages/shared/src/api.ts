@@ -48,5 +48,5 @@ export interface PhotoDto {
   url: string;
 }
 
-/** Largest photo the API accepts, after client-side resize (FR-1.6). */
-export const MAX_PHOTO_BYTES = 1_500_000;
+/** Largest photo the API accepts, after client-side resize (FR-1.6). Photos live in D1, whose rows max out at 2 MB. */
+export const MAX_PHOTO_BYTES = 400_000;
