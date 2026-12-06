@@ -3,9 +3,14 @@ import { t } from "../i18n";
 import { TabScreen } from "../components/Screen";
 import { Icon } from "../components/Icon";
 import { Picture } from "../components/Picture";
-import { child, gallery, recent, remembered } from "../mock/data";
+import { PhotoSection } from "../components/PhotoSection";
+import { api } from "../lib/api";
+import { go } from "../lib/router";
+import { useChild, useSession } from "../lib/session";
+import { recent, remembered } from "../mock/data";
 
 export function Library() {
+  const child = useChild();
   const [filter, setFilter] = useState("All");
   const filters = ["All", "Favourites", "Routines", "School", "Health"];
   const shown = recent.filter((s) => filter === "All" || (filter === "Favourites" ? s.favourite : s.category === filter));
@@ -40,35 +45,26 @@ export function Library() {
 }
 
 export function Gallery() {
-  const groups = [["gallery.people", gallery.people], ["gallery.places", gallery.places], ["gallery.activities", gallery.activities]] as const;
-  const concept = (l: string) => (l === "Leo" ? "child" : l.toLowerCase());
+  const child = useChild();
   return (
     <TabScreen active="/gallery">
       <div className="pad">
         <h1>{t("gallery.title")}</h1>
         <p className="muted">{t("gallery.sub", { name: child.name })}</p>
-        {groups.map(([k, items]) => (
-          <section key={k}>
-            <div className="section-head"><h2>{t(k)}</h2><button className="link-btn">{t("common.add")}</button></div>
-            {items.length === 0 ? <p className="muted small">{t("gallery.empty")}</p> : (
-              <div className="photo-row">
-                {items.map((l) => (
-                  <figure key={l} className="photo"><Picture concept={concept(l)} label={l} size={88} decorative={false} /><figcaption>{l}</figcaption></figure>
-                ))}
-              </div>
-            )}
-          </section>
-        ))}
+        <PhotoSection categories={["people", "places", "activities"]} />
       </div>
     </TabScreen>
   );
 }
 
 export function Settings() {
+  const child = useChild();
+  const { setMe } = useSession();
+  const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
   const rows: [string, string][] = [
     [t("settings.name"), child.name],
-    [t("settings.wording"), "He"],
-    [t("settings.level"), "Advanced"],
+    [t("settings.wording"), cap(child.pronoun)],
+    [t("settings.level"), cap(child.level)],
   ];
   return (
     <TabScreen active="/settings">
@@ -95,7 +91,7 @@ export function Settings() {
           <button className="btn outline"><Icon name="library" /> {t("settings.export")}</button>
           <button className="btn danger-ghost">{t("settings.deleteAccount")}</button>
         </section>
-        <a href="#/signin" className="btn ghost">{t("settings.signOut")}</a>
+        <button className="btn ghost" onClick={async () => { await api.logout().catch(() => undefined); setMe(null); go("/signin"); }}>{t("settings.signOut")}</button>
       </div>
     </TabScreen>
   );

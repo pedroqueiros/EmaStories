@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useSession } from "../lib/session";
 
 const S = { stroke: "#1E2A38", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -145,6 +146,10 @@ interface Props {
 }
 
 export function Picture({ concept, label, size = 104, decorative = true }: Props) {
+  const { me, photos } = useSession();
+  // FR-6.4: a personal photo whose label matches the concept beats the placeholder pictogram.
+  const want = concept === "child" ? me?.child?.name : concept.replace(/_/g, " ");
+  const photo = want ? photos.find((p) => p.label.trim().toLowerCase() === want.toLowerCase()) : undefined;
   const a = art[concept];
   return (
     <div
@@ -154,7 +159,7 @@ export function Picture({ concept, label, size = 104, decorative = true }: Props
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative ? true : undefined}
     >
-      {a ? a.node : fallback}
+      {photo ? <img src={photo.url} alt="" width={size} height={size} style={{ objectFit: "cover", width: "100%", height: "100%" }} /> : a ? a.node : fallback}
     </div>
   );
 }

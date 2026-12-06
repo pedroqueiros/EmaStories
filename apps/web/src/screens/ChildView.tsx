@@ -4,10 +4,12 @@ import { Icon } from "../components/Icon";
 import { Picture } from "../components/Picture";
 import { go } from "../lib/router";
 import { speak, stopSpeaking } from "../lib/speech";
-import { child, finalStory } from "../mock/data";
+import { useChild } from "../lib/session";
+import { finalStory } from "../mock/data";
 
 /** "What Leo sees": one step at a time, read aloud (FR-7). Only reached from Show Leo (NFR-3). */
 export function ChildView() {
+  const child = useChild();
   const steps = finalStory.steps;
   const [i, setI] = useState(0);
   const [muted, setMuted] = useState(false);

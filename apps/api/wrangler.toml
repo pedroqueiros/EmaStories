@@ -1,0 +1,22 @@
+name = "emastories"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# The PWA is served by the same Worker; only /api/* runs Worker code first.
+[assets]
+directory = "../web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "emastories"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+# Create with: wrangler d1 create emastories --location=weur
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "emastories-photos"
+jurisdiction = "eu"
+# Create with: wrangler r2 bucket create emastories-photos --jurisdiction eu

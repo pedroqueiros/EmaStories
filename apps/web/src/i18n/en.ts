@@ -9,6 +9,7 @@ export const en = {
   "common.add": "Add",
   "common.apply": "Apply",
   "common.save": "Save",
+  "common.delete": "Delete",
 
   "nav.home": "Home",
   "nav.library": "Library",
@@ -22,6 +23,12 @@ export const en = {
   "signin.show": "Show password",
   "signin.hide": "Hide password",
   "signin.submit": "Sign in",
+  "signin.create": "Create account",
+  "signin.toCreate": "New here? Create an account",
+  "signin.toSignin": "Already have an account? Sign in",
+  "signin.working": "One moment…",
+  "signin.passwordHint": "At least 8 characters",
+  "app.loading": "Loading…",
   "signin.privacy": "Your child’s photos stay in your account. They are never sent to the AI.",
 
   "setup.step": "Step {n} of 4",
@@ -56,6 +63,7 @@ export const en = {
   "setup.4.privacy": "Photos stay in your account and are never sent to the AI.",
   "setup.4.start": "Start",
   "setup.4.skip": "Skip for now",
+  "setup.saving": "Saving…",
 
   "home.title": "What shall we tell {name} about?",
   "home.sub": "Tell me and I will help get {name} ready.",
@@ -146,6 +154,8 @@ export const en = {
   "gallery.places": "Places",
   "gallery.activities": "Activities",
   "gallery.empty": "No photos yet",
+  "gallery.labelTitle": "Who or what is in this photo?",
+  "gallery.saving": "Saving…",
 
   "settings.title": "Settings",
   "settings.profile": "Child profile",

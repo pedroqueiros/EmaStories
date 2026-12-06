@@ -6,6 +6,8 @@
     "dev": "pnpm --filter @emastories/web dev",
     "build": "pnpm --filter @emastories/web build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "dev:api": "pnpm --filter @emastories/api dev",
+    "migrate:local": "pnpm --filter @emastories/api migrate:local"
   }
 }

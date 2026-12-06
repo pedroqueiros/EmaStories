@@ -2,9 +2,11 @@ import { t, type MessageKey } from "../i18n";
 import { TabScreen } from "../components/Screen";
 import { Icon } from "../components/Icon";
 import { Mascot } from "../components/Mascot";
-import { categories, child, recent } from "../mock/data";
+import { useChild } from "../lib/session";
+import { categories, recent } from "../mock/data";
 
 export function Home() {
+  const child = useChild();
   return (
     <TabScreen active="/">
       <div className="pad">

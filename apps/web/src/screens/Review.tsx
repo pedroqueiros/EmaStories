@@ -7,7 +7,8 @@ import { Mascot } from "../components/Mascot";
 import { Sheet } from "../components/Sheet";
 import { StepCells } from "../components/StepCells";
 import { Picture } from "../components/Picture";
-import { child, draftStory, pictureCandidates } from "../mock/data";
+import { useChild } from "../lib/session";
+import { draftStory, pictureCandidates } from "../mock/data";
 
 type Sheeted =
   | { kind: "answer"; stepId: string }
@@ -18,6 +19,7 @@ type Sheeted =
 
 /** Review screen with its sheets (FR-5). All state is local mock state. */
 export function Review() {
+  const child = useChild();
   const [story, setStory] = useState<Story>(draftStory);
   const [sheet, setSheet] = useState<Sheeted>(null);
   const [updated, setUpdated] = useState(false);
@@ -192,6 +194,7 @@ function AddSheet({ onCancel, onSave }: { onCancel: () => void; onSave: (t: stri
 }
 
 function PickerSheet({ word, onClose }: { word: string; onClose: () => void }) {
+  const child = useChild();
   const [sel, setSel] = useState("dentist_chair");
   const [always, setAlways] = useState(true);
   return (

@@ -1,4 +1,7 @@
-import { useRoute } from "./lib/router";
+import { useEffect } from "react";
+import { t } from "./i18n";
+import { go, useRoute } from "./lib/router";
+import { SessionProvider, useSession } from "./lib/session";
 import { ChildView } from "./screens/ChildView";
 import { DevIndex } from "./screens/DevIndex";
 import { Generating } from "./screens/Generating";
@@ -10,7 +13,20 @@ import { SignIn } from "./screens/SignIn";
 import { Gallery, Library, Settings } from "./screens/Tabs";
 
 export function App() {
+  return (
+    <SessionProvider>
+      <Routes />
+    </SessionProvider>
+  );
+}
+
+/** Signed-out users see only sign in; users who have not finished onboarding see only onboarding. */
+function Routes() {
   const route = useRoute();
+  const { me } = useSession();
+  const target = me === undefined ? null : me === null ? (route === "/signin" ? null : "/signin") : !me.onboarded ? (route.startsWith("/setup/") ? null : "/setup/1") : route === "/signin" ? "/" : null;
+  useEffect(() => { if (target) go(target); }, [target]);
+  if (me === undefined || target) return <div className="phone"><p className="center-col pad" role="status">{t("app.loading")}</p></div>;
   const setup = /^\/setup\/([1-4])$/.exec(route);
   let screen;
   if (setup) screen = <Setup step={Number(setup[1]) as 1 | 2 | 3 | 4} />;
