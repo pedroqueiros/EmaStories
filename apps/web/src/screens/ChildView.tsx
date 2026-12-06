@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import type { Story } from "@emastories/shared";
+import { api } from "../lib/api";
 import { t } from "../i18n";
 import { Icon } from "../components/Icon";
 import { Picture } from "../components/Picture";
@@ -8,9 +10,18 @@ import { useChild } from "../lib/session";
 import { finalStory } from "../mock/data";
 
 /** "What Leo sees": one step at a time, read aloud (FR-7). Only reached from Show Leo (NFR-3). */
-export function ChildView() {
+export function ChildView({ storyId }: { storyId?: string }) {
+  const [story, setStory] = useState<Story | null>(storyId ? null : finalStory);
+  useEffect(() => {
+    if (storyId) api.story(storyId).then(setStory, () => go("/"));
+  }, [storyId]);
+  if (!story) return <main className="child" aria-busy="true" />;
+  return <ChildPlayer story={story} />;
+}
+
+function ChildPlayer({ story }: { story: Story }) {
   const child = useChild();
-  const steps = finalStory.steps;
+  const steps = story.steps;
   const [i, setI] = useState(0);
   const [muted, setMuted] = useState(false);
   const last = i === steps.length - 1;
@@ -23,13 +34,13 @@ export function ChildView() {
   useEffect(() => stopSpeaking, []);
 
   const prev = () => setI((n) => Math.max(0, n - 1));
-  const next = () => (last ? go("/review") : setI((n) => n + 1));
+  const next = () => (last ? go(story.id === "dentist" ? "/review" : `/review/${story.id}`) : setI((n) => n + 1));
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") prev();
       if (e.key === "ArrowRight") next();
-      if (e.key === "Escape") go("/review");
+      if (e.key === "Escape") go(story.id === "dentist" ? "/review" : `/review/${story.id}`);
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
@@ -43,7 +54,7 @@ export function ChildView() {
         ))}
       </div>
       <div className="child-top">
-        <a href="#/review" className="round-btn plain" aria-label={t("common.close")}>
+        <a href={story.id === "dentist" ? "#/review" : `#/review/${story.id}`} className="round-btn plain" aria-label={t("common.close")}>
           <Icon name="close" size={26} />
         </a>
         <button className="round-btn plain" aria-pressed={muted} aria-label={muted ? t("child.mute") : t("child.sound")} onClick={() => setMuted((m) => !m)}>

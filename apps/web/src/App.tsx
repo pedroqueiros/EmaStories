@@ -28,8 +28,12 @@ function Routes() {
   useEffect(() => { if (target) go(target); }, [target]);
   if (me === undefined || target) return <div className="phone"><p className="center-col pad" role="status">{t("app.loading")}</p></div>;
   const setup = /^\/setup\/([1-4])$/.exec(route);
+  const review = /^\/review\/([0-9a-f-]{36})$/.exec(route);
+  const childRoute = /^\/child\/([0-9a-f-]{36})$/.exec(route);
   let screen;
-  if (setup) screen = <Setup step={Number(setup[1]) as 1 | 2 | 3 | 4} />;
+  if (review) screen = <Review storyId={review[1]} />;
+  else if (childRoute) screen = <ChildView storyId={childRoute[1]} />;
+  else if (setup) screen = <Setup step={Number(setup[1]) as 1 | 2 | 3 | 4} />;
   else
     switch (route) {
       case "/child": screen = <ChildView />; break;

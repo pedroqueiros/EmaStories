@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Step, Story, Token } from "@emastories/shared";
 import { t } from "../i18n";
 import { TopBar } from "../components/Screen";
@@ -7,6 +7,7 @@ import { Mascot } from "../components/Mascot";
 import { Sheet } from "../components/Sheet";
 import { StepCells } from "../components/StepCells";
 import { Picture } from "../components/Picture";
+import { api } from "../lib/api";
 import { useChild } from "../lib/session";
 import { draftStory, pictureCandidates } from "../mock/data";
 
@@ -17,10 +18,23 @@ type Sheeted =
   | { kind: "picker"; token: Token }
   | null;
 
-/** Review screen with its sheets (FR-5). All state is local mock state. */
-export function Review() {
+/** Loads the generated story (FR-5.1). Without an id it shows the mock story, for design review. */
+export function Review({ storyId }: { storyId?: string }) {
+  const [story, setStory] = useState<Story | null>(storyId ? null : draftStory);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!storyId) return;
+    api.story(storyId).then(setStory, () => setFailed(true));
+  }, [storyId]);
+  if (failed) return <div className="screen"><TopBar back="/" /><p className="pad err" role="alert">{t("review.notFound")}</p></div>;
+  if (!story) return <div className="screen"><TopBar back="/" /><p className="pad" role="status">{t("review.loading")}</p></div>;
+  return <ReviewEditor key={story.id} initial={story} />;
+}
+
+/** Review screen with its sheets (FR-5). Edits are local until step 4 persists them. */
+function ReviewEditor({ initial }: { initial: Story }) {
   const child = useChild();
-  const [story, setStory] = useState<Story>(draftStory);
+  const [story, setStory] = useState<Story>(initial);
   const [sheet, setSheet] = useState<Sheeted>(null);
   const [updated, setUpdated] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -95,13 +109,19 @@ export function Review() {
         </ol>
         <button className="btn outline" onClick={() => setSheet({ kind: "add" })}><Icon name="plus" /> {t("review.addStep")}</button>
         <button className="btn ghost"><Icon name="sparkle" /> {t("review.editAll")}</button>
+        {story.rule_check.notes.length > 0 && (
+          <div className="note" role="note">
+            <strong>{t("review.rulesNotes")}</strong>
+            <ul>{story.rule_check.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          </div>
+        )}
         <p className="muted small center">
-          <Icon name="check" size={14} /> {t("review.rules")}<br />
+          {story.rule_check.passed && <><Icon name="check" size={14} /> {t("review.rules")}<br /></>}
           {t("review.attribution")}
         </p>
       </main>
       <footer className="footer">
-        <a href="#/child" className="btn primary"><Icon name="eye" /> {t("review.show", { name: child.name })}</a>
+        <a href={initial.id === "draft" ? "#/child" : `#/child/${initial.id}`} className="btn primary"><Icon name="eye" /> {t("review.show", { name: child.name })}</a>
       </footer>
       {saved && (
         <div className="toast" role="status" onAnimationEnd={() => setSaved(false)}>{t("review.saved")}</div>

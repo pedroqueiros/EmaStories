@@ -1,4 +1,4 @@
-import type { Credentials, Me, PhotoCategory, PhotoDto, ProfileUpdate } from "@emastories/shared";
+import type { Credentials, Me, PhotoCategory, PhotoDto, ProfileUpdate, Story } from "@emastories/shared";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -33,5 +33,7 @@ export const api = {
   photos: () => call<PhotoDto[]>("GET", "/api/photos"),
   uploadPhoto: (blob: Blob, label: string, category: PhotoCategory) =>
     call<PhotoDto>("POST", `/api/photos?${new URLSearchParams({ label, category })}`, blob, { "content-type": "image/jpeg" }),
+  generateStory: (transcript: string) => call<Story>("POST", "/api/stories/generate", { transcript }),
+  story: (id: string) => call<Story>("GET", `/api/stories/${id}`),
   deletePhoto: (id: string) => call<{ ok: true }>("DELETE", `/api/photos/${id}`),
 };

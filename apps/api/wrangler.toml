@@ -1,6 +1,8 @@
 name = "emastories"
 main = "src/index.ts"
 compatibility_date = "2025-01-01"
+# Keep variables and secrets added in the dashboard (ANTHROPIC_API_KEY) when deploying.
+keep_vars = true
 
 # The PWA is served by the same Worker; only /api/* runs Worker code first.
 [assets]

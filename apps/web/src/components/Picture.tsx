@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useSession } from "../lib/session";
 
 const S = { stroke: "#1E2A38", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
@@ -147,7 +147,9 @@ interface Props {
 
 export function Picture({ concept, label, size = 104, decorative = true }: Props) {
   const { me, photos } = useSession();
-  // FR-6.4: a personal photo whose label matches the concept beats the placeholder pictogram.
+  const [noPictogram, setNoPictogram] = useState(false);
+  const [pictogramReady, setPictogramReady] = useState(false);
+  // FR-6.4: personal photo by label, then an ARASAAC pictogram (via our server cache), then placeholder art.
   const want = concept === "child" ? me?.child?.name : concept.replace(/_/g, " ");
   const photo = want ? photos.find((p) => p.label.trim().toLowerCase() === want.toLowerCase()) : undefined;
   const a = art[concept];
@@ -159,7 +161,25 @@ export function Picture({ concept, label, size = 104, decorative = true }: Props
       aria-label={decorative ? undefined : label}
       aria-hidden={decorative ? true : undefined}
     >
-      {photo ? <img src={photo.url} alt="" width={size} height={size} style={{ objectFit: "cover", width: "100%", height: "100%" }} /> : a ? a.node : fallback}
+      {photo ? (
+        <img src={photo.url} alt="" width={size} height={size} style={{ objectFit: "cover", width: "100%", height: "100%" }} />
+      ) : (
+        <>
+          {/* Placeholder art shows at once; the ARASAAC pictogram replaces it only after it has loaded. */}
+          {a ? a.node : fallback}
+          {!noPictogram && /^[a-z0-9_]{1,40}$/.test(concept) && (
+            <img
+              src={`/api/pictograms/${concept}`}
+              alt=""
+              width={size}
+              height={size}
+              onLoad={() => setPictogramReady(true)}
+              onError={() => setNoPictogram(true)}
+              style={{ position: "absolute", inset: 0, margin: "auto", objectFit: "contain", width: "86%", height: "86%", background: "#fff", opacity: pictogramReady ? 1 : 0 }}
+            />
+          )}
+        </>
+      )}
     </div>
   );
 }

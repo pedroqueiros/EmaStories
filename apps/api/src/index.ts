@@ -1,8 +1,10 @@
-import { CredentialsSchema, MAX_PHOTO_BYTES, PhotoUploadQuerySchema, ProfileUpdateSchema, type Me, type PhotoDto } from "@emastories/shared";
+import { CredentialsSchema, GenerateRequestSchema, MAX_PHOTO_BYTES, PhotoUploadQuerySchema, ProfileUpdateSchema, type Me, type PhotoDto, type Story } from "@emastories/shared";
+import { AiError, generateStory, type AiEnv } from "./ai";
+import { findPictogram } from "./pictogram";
 import { hashPassword, newToken, sha256Hex, verifyPassword } from "./crypto";
 import { isJpeg } from "./photo";
 
-export interface Env {
+export interface Env extends AiEnv {
   DB: D1Database;
   ASSETS: Fetcher;
 }
@@ -159,6 +161,39 @@ export default {
           await env.DB.prepare("UPDATE photos SET label = ? WHERE id = ? AND user_id = ?").bind(label, id, auth.userId).run();
           return json({ ok: true });
         }
+      }
+
+      // --- Story generation (FR-3.4, FR-4) ---
+      if (path === "/api/stories/generate" && req.method === "POST") {
+        const p = GenerateRequestSchema.safeParse(await readJson(req));
+        if (!p.success) return err(400, "Tell me a little more about what will happen.");
+        const child = await env.DB.prepare("SELECT id, name, pronoun, level FROM children WHERE user_id = ? ORDER BY rowid LIMIT 1").bind(auth.userId).first<{ id: string; name: string; pronoun: "he" | "she" | "they"; level: "basic" | "medium" | "advanced" }>();
+        if (!child) return err(400, "Finish setting up your child's profile first.");
+        // Only labels are read here: photo bytes are never selected, let alone sent (CLAUDE.md rule 1).
+        const { results } = await env.DB.prepare("SELECT label FROM photos WHERE user_id = ? ORDER BY created_at").bind(auth.userId).all<{ label: string }>();
+        try {
+          const { story, notes } = await generateStory(env, { childName: child.name, pronoun: child.pronoun, level: child.level, transcript: p.data.transcript, photoLabels: results.map((r) => r.label) });
+          const full: Story = { id: crypto.randomUUID(), type: "social_story", language: "en", level: child.level, rule_check: { passed: notes.length === 0, notes }, ...story };
+          await env.DB.prepare("INSERT INTO stories (id, user_id, child_id, title, json) VALUES (?, ?, ?, ?, ?)").bind(full.id, auth.userId, child.id, full.title, JSON.stringify(full)).run();
+          return json(full, 201);
+        } catch (e) {
+          if (e instanceof AiError && e.kind === "not_configured") return err(503, "Story writing is not switched on yet.");
+          console.error(e);
+          return err(502, "I could not write the story just now. Your words are kept. Please try again.");
+        }
+      }
+
+      const storyMatch = /^\/api\/stories\/([0-9a-f-]{36})$/.exec(path);
+      if (storyMatch && req.method === "GET") {
+        const row = await env.DB.prepare("SELECT json FROM stories WHERE id = ? AND user_id = ?").bind(storyMatch[1]!, auth.userId).first<{ json: string }>();
+        return row ? json(JSON.parse(row.json) as Story) : err(404, "Story not found");
+      }
+
+      // --- Pictograms via server-side cache (FR-6.1, FR-6.4) ---
+      const pic = /^\/api\/pictograms\/([a-z0-9_]{1,40})$/.exec(path);
+      if (pic && req.method === "GET") {
+        const res = await findPictogram(env.DB, pic[1]!);
+        return res ?? err(404, "No picture found");
       }
 
       return err(404, "Not found");

@@ -1,42 +1,80 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { t } from "../i18n";
 import { TopBar } from "../components/Screen";
 import { Icon } from "../components/Icon";
-import { transcript } from "../mock/data";
+import { go } from "../lib/router";
+import { getTranscript, setTranscript } from "../lib/draft";
+import { sttSupported, startListening } from "../lib/stt";
 
 const prompts = ["Visit Grandma", "Go to the dentist", "Go to the supermarket"];
 
-/** Voice capture (FR-3). Mock: static waveform and prefilled transcript. */
+/** Voice capture (FR-3.1 to FR-3.4). Starts listening straight away; typing always works (FR-3.3, NFR-5). */
 export function NewStory() {
-  const [text, setText] = useState(transcript);
+  const [text, setText] = useState(getTranscript());
+  const [listening, setListening] = useState(false);
+  const [note, setNote] = useState(sttSupported() ? "" : t("new.noVoice"));
+  const stop = useRef<(() => void) | null>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const base = useRef("");
+
+  const listen = () => {
+    base.current = text.trim();
+    setNote("");
+    setListening(true);
+    stop.current = startListening({
+      onText: (spoken) => setText([base.current, spoken].filter(Boolean).join(" ")),
+      onEnd: () => setListening(false),
+      onError: (code) => {
+        setListening(false);
+        if (code === "not-allowed" || code === "service-not-allowed") setNote(t("new.denied"));
+        else if (code === "unsupported") setNote(t("new.noVoice"));
+      },
+    });
+  };
+  const halt = () => { stop.current?.(); setListening(false); };
+
+  useEffect(() => {
+    if (sttSupported()) listen();
+    return () => stop.current?.();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ready = text.trim().length >= 3;
+  const create = () => {
+    halt();
+    setTranscript(text.trim());
+    go("/generating");
+  };
+
   return (
     <div className="screen">
       <TopBar back="/" title={t("new.title")} />
       <main className="scroll pad">
         <div className="listening">
-          <span className="coral-mic" aria-hidden="true"><Icon name="mic" size={32} /></span>
-          <div className="wave" aria-hidden="true">
+          <button className="coral-mic" onClick={listening ? halt : listen} disabled={!sttSupported()} aria-label={listening ? t("new.stop") : t("new.mic")} aria-pressed={listening}>
+            <Icon name="mic" size={32} />
+          </button>
+          <div className={listening ? "wave live" : "wave"} aria-hidden="true">
             {Array.from({ length: 21 }, (_, i) => (
               <span key={i} style={{ height: 8 + ((i * 37) % 28) }} />
             ))}
           </div>
-          <p className="label" role="status">{t("new.listening")}</p>
+          <p className="label" role="status">{listening ? t("new.listening") : note}</p>
         </div>
         <label className="field">
           <span className="sr-only">{t("new.transcript")}</span>
-          <textarea className="transcript" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea ref={area} className="transcript" rows={4} value={text} placeholder={t("new.placeholder")} onChange={(e) => setText(e.target.value)} />
         </label>
         <p className="muted small">{t("new.hint")}</p>
         <ul className="chips wrap">
           {prompts.map((p) => (
-            <li key={p}><button className="chip" onClick={() => setText(p)}>{p}</button></li>
+            <li key={p}><button className="chip" onClick={() => { halt(); setText(p); }}>{p}</button></li>
           ))}
         </ul>
       </main>
       <footer className="footer">
         <div className="row">
-          <button className="round-btn outline" aria-label={t("new.keyboard")}><Icon name="keyboard" /></button>
-          <a href="#/generating" className="btn primary grow">{t("new.create")}</a>
+          <button className="round-btn outline" aria-label={t("new.keyboard")} onClick={() => { halt(); area.current?.focus(); }}><Icon name="keyboard" /></button>
+          <button className="btn primary grow" disabled={!ready} onClick={create}>{t("new.create")}</button>
         </div>
       </footer>
     </div>

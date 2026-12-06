@@ -70,7 +70,7 @@ textarea { resize: none; }
 .option.on { border-color: var(--teal); background: var(--teal-light); }
 .note { background: var(--amber); border: 1px solid var(--amber-border); border-radius: 12px; padding: 10px 14px; }
 
-.picture { border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
+.picture { position: relative; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }
 .photo-row { display: flex; gap: 12px; flex-wrap: wrap; }
 .photo { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 700; font-size: 14px; }
 .photo.add { width: 88px; height: 88px; border: 2px dashed var(--line); border-radius: 12px; background: none; font-size: 28px; color: var(--teal); }
