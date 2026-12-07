@@ -178,8 +178,10 @@ export default {
           return json(full, 201);
         } catch (e) {
           if (e instanceof AiError && e.kind === "not_configured") return err(503, "Story writing is not switched on yet.");
-          console.error(e);
-          return err(502, "I could not write the story just now. Your words are kept. Please try again.");
+          console.error("generate failed:", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
+          // AI errors carry only a status or shape note, never the key, so they are safe to show.
+          const detail = e instanceof AiError ? ` (${e.message})` : "";
+          return err(502, `I could not write the story just now${detail}. Your words are kept. Please try again.`);
         }
       }
 
@@ -198,7 +200,7 @@ export default {
 
       return err(404, "Not found");
     } catch (e) {
-      console.error(e);
+      console.error("request failed:", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
       return err(500, "Something went wrong. Please try again.");
     }
   },
