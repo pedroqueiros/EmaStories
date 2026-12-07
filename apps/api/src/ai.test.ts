@@ -78,3 +78,12 @@ describe("generateStory", () => {
     await expect(generateStory({}, input)).rejects.toMatchObject({ kind: "not_configured" });
   });
 });
+
+describe("upstream errors", () => {
+  it("surface Anthropic's own message", async () => {
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: "Your credit balance is too low" } }), { status: 400 })) as typeof fetch;
+    await expect(generateStory({ ANTHROPIC_API_KEY: "k" }, input)).rejects.toMatchObject({ kind: "upstream", message: expect.stringContaining("credit balance is too low") });
+    globalThis.fetch = orig;
+  });
+});

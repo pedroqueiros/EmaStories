@@ -129,7 +129,12 @@ async function callOnce(env: AiEnv, input: GenerateInput, problems: string[]): P
   } catch {
     throw new AiError("upstream", "The AI service could not be reached.");
   }
-  if (!res.ok) throw new AiError("upstream", `AI service answered ${res.status}`);
+  if (!res.ok) {
+    // Anthropic's error text (for example "credit balance is too low") never contains our key, so it is safe to surface.
+    const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+    const why = body?.error?.message?.slice(0, 200);
+    throw new AiError("upstream", `AI service answered ${res.status}${why ? `: ${why}` : ""}`);
+  }
   const data = (await res.json()) as { content?: { type: string; name?: string; input?: unknown }[] };
   const call = data.content?.find((c) => c.type === "tool_use" && c.name === "submit_story");
   const parsed = GeneratedStorySchema.safeParse(call?.input);
