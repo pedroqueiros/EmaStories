@@ -1,6 +1,7 @@
 import { CredentialsSchema, GenerateRequestSchema, MAX_PHOTO_BYTES, PhotoUploadQuerySchema, ProfileUpdateSchema, type Me, type PhotoDto, type Story } from "@emastories/shared";
 import { AiError, generateStory, type AiEnv } from "./ai";
 import { findPictogram } from "./pictogram";
+import { languageOf, messagesFor } from "./messages";
 import { hashPassword, newToken, sha256Hex, verifyPassword } from "./crypto";
 import { isJpeg } from "./photo";
 
@@ -62,31 +63,32 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
+    const M = messagesFor(req);
     if (!path.startsWith("/api/")) return env.ASSETS.fetch(req);
-    if (!sameOrigin(req)) return err(403, "Bad origin");
+    if (!sameOrigin(req)) return err(403, M("badOrigin"));
 
     try {
       // --- Auth (FR-1.1) ---
       if (path === "/api/auth/signup" && req.method === "POST") {
         const p = CredentialsSchema.safeParse(await readJson(req));
-        if (!p.success) return err(400, "Enter a valid email and a password of at least 8 characters.");
+        if (!p.success) return err(400, M("badCredentialsFormat"));
         const { hash, salt, iterations } = await hashPassword(p.data.password);
         const id = crypto.randomUUID();
         try {
           await env.DB.prepare("INSERT INTO users (id, email, password_hash, salt, iterations) VALUES (?, ?, ?, ?, ?)").bind(id, p.data.email, hash, salt, iterations).run();
         } catch {
-          return err(409, "That email already has an account. Try signing in.");
+          return err(409, M("emailTaken"));
         }
         return json(await loadMe(env, id), 201, { "set-cookie": await startSession(env, id) });
       }
 
       if (path === "/api/auth/login" && req.method === "POST") {
         const p = CredentialsSchema.safeParse(await readJson(req));
-        if (!p.success) return err(400, "Enter your email and password.");
+        if (!p.success) return err(400, M("enterCredentials"));
         const u = await env.DB.prepare("SELECT id, password_hash, salt, iterations FROM users WHERE email = ?").bind(p.data.email).first<{ id: string; password_hash: string; salt: string; iterations: number }>();
         // Hash even for unknown emails so timing does not reveal which accounts exist.
         const ok = u ? await verifyPassword(p.data.password, u.password_hash, u.salt, u.iterations) : (await hashPassword(p.data.password), false);
-        if (!u || !ok) return err(401, "Email or password is not right.");
+        if (!u || !ok) return err(401, M("wrongLogin"));
         return json(await loadMe(env, u.id), 200, { "set-cookie": await startSession(env, u.id) });
       }
 
@@ -98,14 +100,14 @@ export default {
 
       // Everything below needs a session.
       const auth = await authenticate(req, env);
-      if (!auth) return err(401, "Please sign in.");
+      if (!auth) return err(401, M("signIn"));
 
       if (path === "/api/me" && req.method === "GET") return json(await loadMe(env, auth.userId));
 
       // --- Profile (FR-1.3 to FR-1.5) ---
       if (path === "/api/profile" && req.method === "PUT") {
         const p = ProfileUpdateSchema.safeParse(await readJson(req));
-        if (!p.success) return err(400, "Some details are not valid.");
+        if (!p.success) return err(400, M("badDetails"));
         const { caregiverName, role, onboarded, child } = p.data;
         await env.DB.prepare("UPDATE users SET caregiver_name = COALESCE(?, caregiver_name), role = COALESCE(?, role), onboarded = COALESCE(?, onboarded) WHERE id = ?")
           .bind(caregiverName ?? null, role ?? null, onboarded === undefined ? null : onboarded ? 1 : 0, auth.userId).run();
@@ -117,7 +119,7 @@ export default {
           } else if (child.name) {
             await env.DB.prepare("INSERT INTO children (id, user_id, name, pronoun, level) VALUES (?, ?, ?, ?, ?)")
               .bind(crypto.randomUUID(), auth.userId, child.name, child.pronoun ?? "he", child.level ?? "medium").run();
-          } else return err(400, "Tell us the child's name first.");
+          } else return err(400, M("childNameFirst"));
         }
         return json(await loadMe(env, auth.userId));
       }
@@ -130,12 +132,12 @@ export default {
 
       if (path === "/api/photos" && req.method === "POST") {
         const q = PhotoUploadQuerySchema.safeParse(Object.fromEntries(url.searchParams));
-        if (!q.success) return err(400, "Give the photo a label and a category.");
+        if (!q.success) return err(400, M("photoNeedsLabel"));
         const child = await env.DB.prepare("SELECT id FROM children WHERE user_id = ? ORDER BY rowid LIMIT 1").bind(auth.userId).first<{ id: string }>();
-        if (!child) return err(400, "Add the child's name before adding photos.");
+        if (!child) return err(400, M("addChildFirst"));
         const bytes = new Uint8Array(await req.arrayBuffer());
-        if (bytes.length > MAX_PHOTO_BYTES) return err(413, "That photo is too large.");
-        if (!isJpeg(bytes)) return err(415, "Photos must be JPEG.");
+        if (bytes.length > MAX_PHOTO_BYTES) return err(413, M("photoTooLarge"));
+        if (!isJpeg(bytes)) return err(415, M("photoNotJpeg"));
         const id = crypto.randomUUID();
         await env.DB.prepare("INSERT INTO photos (id, child_id, user_id, label, category, data) VALUES (?, ?, ?, ?, ?, ?)").bind(id, child.id, auth.userId, q.data.label, q.data.category, bytes).run();
         return json({ id, label: q.data.label, category: q.data.category, url: `/api/photos/${id}` } satisfies PhotoDto, 201);
@@ -146,7 +148,7 @@ export default {
         const id = photo[1]!;
         if (req.method === "GET") {
           const row = await env.DB.prepare("SELECT data FROM photos WHERE id = ? AND user_id = ?").bind(id, auth.userId).first<{ data: ArrayBuffer | number[] | null }>();
-          if (!row?.data) return err(404, "Not found");
+          if (!row?.data) return err(404, M("notFound"));
           const body = Array.isArray(row.data) ? new Uint8Array(row.data) : row.data;
           return new Response(body, { headers: { "content-type": "image/jpeg", "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" } });
         }
@@ -157,7 +159,7 @@ export default {
         if (req.method === "PATCH") {
           const body = (await readJson(req)) as { label?: unknown } | null;
           const label = typeof body?.label === "string" ? body.label.trim().slice(0, 40) : "";
-          if (!label) return err(400, "Give the photo a label.");
+          if (!label) return err(400, M("needLabel"));
           await env.DB.prepare("UPDATE photos SET label = ? WHERE id = ? AND user_id = ?").bind(label, id, auth.userId).run();
           return json({ ok: true });
         }
@@ -166,42 +168,42 @@ export default {
       // --- Story generation (FR-3.4, FR-4) ---
       if (path === "/api/stories/generate" && req.method === "POST") {
         const p = GenerateRequestSchema.safeParse(await readJson(req));
-        if (!p.success) return err(400, "Tell me a little more about what will happen.");
+        if (!p.success) return err(400, M("tellMore"));
         const child = await env.DB.prepare("SELECT id, name, pronoun, level FROM children WHERE user_id = ? ORDER BY rowid LIMIT 1").bind(auth.userId).first<{ id: string; name: string; pronoun: "he" | "she" | "they"; level: "basic" | "medium" | "advanced" }>();
-        if (!child) return err(400, "Finish setting up your child's profile first.");
+        if (!child) return err(400, M("finishProfile"));
         // Only labels are read here: photo bytes are never selected, let alone sent (CLAUDE.md rule 1).
         const { results } = await env.DB.prepare("SELECT label FROM photos WHERE user_id = ? ORDER BY created_at").bind(auth.userId).all<{ label: string }>();
         try {
-          const { story, notes } = await generateStory(env, { childName: child.name, pronoun: child.pronoun, level: child.level, transcript: p.data.transcript, photoLabels: results.map((r) => r.label) });
-          const full: Story = { id: crypto.randomUUID(), type: "social_story", language: "en", level: child.level, rule_check: { passed: notes.length === 0, notes }, ...story };
+          const { story, notes } = await generateStory(env, { childName: child.name, pronoun: child.pronoun, level: child.level, transcript: p.data.transcript, language: p.data.language, photoLabels: results.map((r) => r.label) });
+          const full: Story = { id: crypto.randomUUID(), type: "social_story", language: languageOf(p.data.language), level: child.level, rule_check: { passed: notes.length === 0, notes }, ...story };
           await env.DB.prepare("INSERT INTO stories (id, user_id, child_id, title, json) VALUES (?, ?, ?, ?, ?)").bind(full.id, auth.userId, child.id, full.title, JSON.stringify(full)).run();
           return json(full, 201);
         } catch (e) {
-          if (e instanceof AiError && e.kind === "not_configured") return err(503, "Story writing is not switched on yet.");
+          if (e instanceof AiError && e.kind === "not_configured") return err(503, M("aiOff"));
           console.error("generate failed:", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
           // AI errors carry only a status or shape note, never the key, so they are safe to show.
           const detail = e instanceof AiError ? ` (${e.message})` : "";
-          return err(502, `I could not write the story just now${detail}. Your words are kept. Please try again.`);
+          return err(502, M("generateFailed", { detail }));
         }
       }
 
       const storyMatch = /^\/api\/stories\/([0-9a-f-]{36})$/.exec(path);
       if (storyMatch && req.method === "GET") {
         const row = await env.DB.prepare("SELECT json FROM stories WHERE id = ? AND user_id = ?").bind(storyMatch[1]!, auth.userId).first<{ json: string }>();
-        return row ? json(JSON.parse(row.json) as Story) : err(404, "Story not found");
+        return row ? json(JSON.parse(row.json) as Story) : err(404, M("storyNotFound"));
       }
 
       // --- Pictograms via server-side cache (FR-6.1, FR-6.4) ---
       const pic = /^\/api\/pictograms\/([a-z0-9_]{1,40})$/.exec(path);
       if (pic && req.method === "GET") {
         const res = await findPictogram(env.DB, pic[1]!);
-        return res ?? err(404, "No picture found");
+        return res ?? err(404, M("noPicture"));
       }
 
-      return err(404, "Not found");
+      return err(404, M("notFound"));
     } catch (e) {
       console.error("request failed:", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
-      return err(500, "Something went wrong. Please try again.");
+      return err(500, M("generic"));
     }
   },
 } satisfies ExportedHandler<Env>;

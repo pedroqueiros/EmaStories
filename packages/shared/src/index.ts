@@ -1,3 +1,4 @@
+export type Language = "pt" | "en";
 export type Level = "basic" | "medium" | "advanced";
 export type Pronoun = "he" | "she" | "they";
 export type TokenKind = "person" | "place" | "verb" | "time" | "object";
@@ -26,7 +27,7 @@ export interface Story {
   id: string;
   title: string;
   type: "social_story";
-  language: "en";
+  language: Language;
   level: Level;
   steps: Step[];
   rule_check: { passed: boolean; notes: string[] };

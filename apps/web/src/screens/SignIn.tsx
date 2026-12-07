@@ -24,7 +24,7 @@ export function SignIn() {
       setMe(me);
       go(me.onboarded ? "/" : "/setup/1");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setBusy(false);
     }

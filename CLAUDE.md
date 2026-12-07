@@ -10,7 +10,7 @@ Voice-first Social Story app for caregivers of autistic children. The caregiver 
 `picstory-small.mp4` is the demo recording (reference only).
 
 ## Stack
-React + TypeScript + Vite PWA · Cloudflare (Worker + static assets, D1 incl. small photos, EU) · Anthropic Claude API from the Worker only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. English only, but all copy goes through i18n.
+React + TypeScript + Vite PWA · Cloudflare (Worker + static assets, D1 incl. small photos, EU) · Anthropic Claude API from the Worker only · Web Speech API (STT and TTS) · ARASAAC pictograms via server-side cache. European Portuguese (pt-PT) by default with English available; UI language = story language; all copy goes through i18n (`apps/web/src/i18n`, keep `pt.ts` complete) and server messages through `apps/api/src/messages.ts`.
 
 ## Planned layout (create as you go, do not scaffold everything at once)
 ```

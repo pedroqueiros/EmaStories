@@ -51,7 +51,7 @@ export function Setup({ step }: { step: 1 | 2 | 3 | 4 }) {
       if (next) setMe(next);
       go(step === 4 ? "/" : `/setup/${step + 1}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setBusy(false);
     }

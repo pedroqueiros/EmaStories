@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { t } from "./i18n";
+import { t, useLocale } from "./i18n";
 import { go, useRoute } from "./lib/router";
 import { SessionProvider, useSession } from "./lib/session";
 import { ChildView } from "./screens/ChildView";
@@ -15,7 +15,7 @@ import { Gallery, Library, Settings } from "./screens/Tabs";
 export function App() {
   return (
     <SessionProvider>
-      <Routes />
+      <Routes key={useLocale()} />
     </SessionProvider>
   );
 }

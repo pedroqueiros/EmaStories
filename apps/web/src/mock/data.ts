@@ -40,11 +40,11 @@ export const finalStory: Story = {
 };
 
 export const recent = [
-  { id: "dentist", title: "Going to the dentist", when: "Saved today", steps: 5, favourite: true, category: "Health" },
-  { id: "grandma", title: "Visiting Grandma", when: "3 days ago", steps: 4, favourite: false, category: "Routines" },
-  { id: "shop", title: "Going to the supermarket", when: "Last week", steps: 5, favourite: false, category: "Routines" },
-  { id: "school", title: "Back to school", when: "2 weeks ago", steps: 4, favourite: true, category: "School" },
-];
+  { id: "dentist", title: "mock.dentist", when: "when.today", steps: 5, favourite: true, category: "health" },
+  { id: "grandma", title: "mock.grandma", when: "when.days3", steps: 4, favourite: false, category: "routines" },
+  { id: "shop", title: "mock.shop", when: "when.lastWeek", steps: 5, favourite: false, category: "routines" },
+  { id: "school", title: "mock.school", when: "when.weeks2", steps: 4, favourite: true, category: "school" },
+] as const;
 
 export const categories = ["emotions", "school", "routines", "food", "health"] as const;
 export const pictureCandidates = ["chair", "dentist_chair", "armchair", "stool", "sofa", "bench"];

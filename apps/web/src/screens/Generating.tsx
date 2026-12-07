@@ -24,7 +24,7 @@ export function Generating() {
     const timers = [window.setTimeout(() => setStage(1), 3500), window.setTimeout(() => setStage(2), 8000)];
     api.generateStory(words).then(
       (story) => { setStage(3); go(`/review/${story.id}`); },
-      (e: unknown) => setError(e instanceof Error ? e.message : "Something went wrong."),
+      (e: unknown) => setError(e instanceof Error ? e.message : t("common.error")),
     ).finally(() => timers.forEach(window.clearTimeout));
   }, [attempt]);
 

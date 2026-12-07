@@ -6,6 +6,7 @@ const input: GenerateInput = {
   pronoun: "he",
   level: "advanced",
   transcript: "Tomorrow morning Leo is going to the dentist.",
+  language: "en",
   photoLabels: ["Leo", "Mum", "Home"],
 };
 
@@ -101,5 +102,14 @@ describe("tool use", () => {
     globalThis.fetch = orig;
     expect(n).toBe(2);
     expect(r.story.steps).toHaveLength(3);
+  });
+});
+
+describe("language", () => {
+  it("asks for European Portuguese and keeps concepts in English", () => {
+    const body = JSON.stringify(buildRequest({ ...input, language: "pt" }, "m"));
+    expect(body).toContain("European Portuguese");
+    expect(body).toContain("ALWAYS a single lowercase English keyword");
+    expect(body).not.toMatch(/\bLeo\b/);
   });
 });

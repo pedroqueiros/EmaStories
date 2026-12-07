@@ -1,3 +1,5 @@
+import { speechLang } from "../i18n";
+
 /** Speech to text with the Web Speech API (FR-3.1). Audio stays in the browser; we only ever see the text (NFR-2). */
 interface Rec {
   continuous: boolean;
@@ -27,7 +29,7 @@ export function startListening(h: { onText: (text: string) => void; onEnd: () =>
   const r = new C();
   r.continuous = true;
   r.interimResults = true;
-  r.lang = "en-GB";
+  r.lang = speechLang();
   r.onresult = (e) => h.onText(Array.from(e.results, (res) => res[0]?.transcript ?? "").join(" ").replace(/\s+/g, " ").trim());
   r.onerror = (e) => h.onError(e.error);
   r.onend = h.onEnd;

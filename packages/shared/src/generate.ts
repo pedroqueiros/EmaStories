@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Level, Step } from "./index";
 
-export const GenerateRequestSchema = z.object({ transcript: z.string().trim().min(3).max(1000) });
+export const GenerateRequestSchema = z.object({ transcript: z.string().trim().min(3).max(1000), language: z.enum(["pt", "en"]).default("pt") });
 
 const TokenOut = z.object({
   word: z.string().trim().min(1).max(40),
@@ -28,8 +28,8 @@ export const GeneratedStorySchema = z.object({
 export type GeneratedStory = z.infer<typeof GeneratedStorySchema>;
 
 export const MAX_WORDS_PER_SENTENCE = 12;
-const DIRECTIVE = /\b(must|should|have to|has to|need to|needs to|ought to)\b/i;
-const NEGATIVE = /\b(don't|doesn't|do not|does not|never|can't|cannot|won't|no one)\b/i;
+const DIRECTIVE = /(?<![\p{L}])(must|should|have to|has to|need to|needs to|ought to|deve|deves|devem|tem de|tens de|tem que|tens que|precisa de|precisas de)(?![\p{L}])/iu;
+const NEGATIVE = /(?<![\p{L}])(don't|doesn't|do not|does not|never|can't|cannot|won't|no one|não|nunca|nem|ninguém|jamais)(?![\p{L}])/iu;
 
 /** Deterministic checks of the Social Story rules that code can verify (FR-4.3). Returns notes; empty means pass. */
 export function checkRules(steps: Pick<Step, "text">[], _level?: Level): string[] {

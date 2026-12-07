@@ -6,7 +6,7 @@ import { toUploadJpeg } from "../lib/resize";
 import { useSession } from "../lib/session";
 
 const labels = { people: "gallery.people", places: "gallery.places", activities: "gallery.activities" } as const;
-const suggestions: Record<PhotoCategory, string> = { people: "Mum", places: "Home", activities: "Swimming" };
+const suggestionKey = { people: "photo.suggest.people", places: "photo.suggest.places", activities: "photo.suggest.activities" } as const;
 
 /** Photos grouped by category with add and delete (FR-1.6, FR-8.2). Photos stay in the account, never go to the AI (FR-1.8). */
 export function PhotoSection({ categories }: { categories: PhotoCategory[] }) {
@@ -34,7 +34,7 @@ export function PhotoSection({ categories }: { categories: PhotoCategory[] }) {
       await reloadPhotos();
       reset();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not add the photo.");
+      setError(e instanceof Error ? e.message : t("error.photo"));
     } finally {
       setBusy(false);
     }
@@ -42,7 +42,7 @@ export function PhotoSection({ categories }: { categories: PhotoCategory[] }) {
 
   return (
     <div className="stack">
-      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPending(f); setLabel(adding ? suggestions[adding] : ""); } }} />
+      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) { setPending(f); setLabel(adding ? t(suggestionKey[adding]) : ""); } }} />
       {categories.map((c) => {
         const items = photos.filter((p) => p.category === c);
         return (

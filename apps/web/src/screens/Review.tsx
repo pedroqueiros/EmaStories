@@ -53,7 +53,7 @@ function ReviewEditor({ initial }: { initial: Story }) {
   const answer = (id: string, who: string) => {
     patch(id, (s) => {
       const { question: _q, ...rest } = s;
-      return { ...rest, text: `${who} goes with ${child.name}.`, tokens: [{ word: who, concept: who.toLowerCase() === "mum" ? "mum" : who.toLowerCase() === "grandma" ? "grandma" : "person", kind: "person" }, { word: "goes", concept: "go", kind: "verb" }, { word: child.name, concept: "child", kind: "person" }] };
+      return { ...rest, text: t("review.answerSentence", { who, name: child.name }), tokens: [{ word: who, concept: /^(mum|mãe|mae)$/i.test(who) ? "mum" : /^(grandma|avó|avo)$/i.test(who) ? "grandma" : "person", kind: "person" }, { word: "goes", concept: "go", kind: "verb" }, { word: child.name, concept: "child", kind: "person" }] };
     });
     setUpdated(true);
     close();
@@ -79,7 +79,7 @@ function ReviewEditor({ initial }: { initial: Story }) {
         ) : (
           <div className="assistant">
             <Mascot size={44} />
-            <p>{open > 0 ? t("review.assistant", { steps: story.steps.length, questions: open }) : t("review.assistant.done", { steps: story.steps.length })}</p>
+            <p>{open === 1 ? t("review.assistant", { steps: story.steps.length }) : open > 1 ? t("review.assistant.many", { steps: story.steps.length, questions: open }) : t("review.assistant.done", { steps: story.steps.length })}</p>
           </div>
         )}
         <ol className="steps">
@@ -190,8 +190,9 @@ function EditSheet({ n, step, onCancel, onSave, onDelete, onPick }: { n: number;
   );
 }
 
-function AddSheet({ onCancel, onSave }: { onCancel: () => void; onSave: (t: string) => void }) {
-  const [v, setV] = useState("Leo sits in the chair.");
+function AddSheet({ onCancel, onSave }: { onCancel: () => void; onSave: (text: string) => void }) {
+  const child = useChild();
+  const [v, setV] = useState(t("add.default", { name: child.name }));
   const words = v.trim() ? v.trim().split(/\s+/).length : 0;
   return (
     <Sheet title={t("add.title")} onClose={onCancel}>

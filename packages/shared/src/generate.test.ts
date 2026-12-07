@@ -26,3 +26,10 @@ describe("GeneratedStorySchema", () => {
     expect(GeneratedStorySchema.safeParse({ title: "t", steps: [bad, bad, bad] }).success).toBe(false);
   });
 });
+
+describe("checkRules in Portuguese", () => {
+  it("passes a calm sentence and flags directives and negatives", () => {
+    expect(checkRules([{ text: "Amanhã de manhã o Leo vai ao dentista." }])).toEqual([]);
+    expect(checkRules([{ text: "O Leo deve ficar quieto." }, { text: "O Leo não chora." }])).toHaveLength(2);
+  });
+});

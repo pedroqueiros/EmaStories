@@ -5,7 +5,7 @@ Answers to the open questions in `REQUIREMENTS.md` section 7. **Owner-decided** 
 | # | Topic | Decision | Status |
 |---|---|---|---|
 | 1 | App name | **EmaStories** (own branding and mascot; do not reuse PicStory's name or Picty) | Owner-decided |
-| 2 | Languages | **English only** for UI, stories, speech recognition and read-aloud. All copy goes through i18n from day one so Portuguese can be added later. | Owner-decided |
+| 2 | Languages | **European Portuguese (pt-PT) is the default** for UI, stories, speech recognition and read-aloud, because the child understands only Portuguese. **English stays available** (the parents read it) through a switch in Settings. The UI language is also the story language. All copy goes through i18n. *Changed from English-only on 2026-12-07 by the owner.* | Owner-decided |
 | 3 | Platform | **PWA** (React + TypeScript + Vite), mobile-first portrait | Owner-decided |
 | 4 | Children per account | **One child per account** in v1. Keep `child_id` in the data model so several children can be added later without a migration. | Owner-decided |
 | 5 | Back end | **Cloudflare**: one Worker serves the PWA (static assets) and `/api/*`; **D1** (SQL) with an EU location hint; small photos (resized to 800 px, max 400 KB) stored as BLOBs in D1, so no paid R2 plan is needed; move to R2 if volume grows. Replaces Supabase. | Owner-decided |

@@ -34,13 +34,13 @@ export function Home() {
           {recent.slice(0, 3).map((s) => (
             <li key={s.id} className="card story-row">
               <div className="grow">
-                <strong>{s.title}</strong>
-                <div className="muted small">Social story · {s.when.toLowerCase()}</div>
+                <strong>{t(s.title)}</strong>
+                <div className="muted small">{t("home.type", { when: t(s.when).toLowerCase() })}</div>
               </div>
-              <span className={s.favourite ? "round-btn star on" : "round-btn star"} role="img" aria-label={s.favourite ? t("home.favourite", { title: s.title }) : ""}>
+              <span className={s.favourite ? "round-btn star on" : "round-btn star"} role="img" aria-label={s.favourite ? t("home.favourite", { title: t(s.title) }) : ""}>
                 <Icon name="star" fill={s.favourite ? "currentColor" : "none"} />
               </span>
-              <a href="#/child" className="round-btn teal" aria-label={t("home.play", { name: child.name, title: s.title })}>
+              <a href="#/child" className="round-btn teal" aria-label={t("home.play", { name: child.name, title: t(s.title) })}>
                 <Icon name="play" fill="currentColor" />
               </a>
             </li>

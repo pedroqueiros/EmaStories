@@ -28,9 +28,9 @@ function ChildPlayer({ story }: { story: Story }) {
   const step = steps[i]!;
 
   useEffect(() => {
-    if (!muted) speak(step.text);
+    if (!muted) speak(step.text, story.language);
     else stopSpeaking();
-  }, [i, muted, step.text]);
+  }, [i, muted, step.text, story.language]);
   useEffect(() => stopSpeaking, []);
 
   const prev = () => setI((n) => Math.max(0, n - 1));

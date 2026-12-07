@@ -6,7 +6,7 @@ import { go } from "../lib/router";
 import { getTranscript, setTranscript } from "../lib/draft";
 import { sttSupported, startListening } from "../lib/stt";
 
-const prompts = ["Visit Grandma", "Go to the dentist", "Go to the supermarket"];
+const promptKeys = ["prompt.grandma", "prompt.dentist", "prompt.supermarket"] as const;
 
 /** Voice capture (FR-3.1 to FR-3.4). Starts listening straight away; typing always works (FR-3.3, NFR-5). */
 export function NewStory() {
@@ -66,8 +66,8 @@ export function NewStory() {
         </label>
         <p className="muted small">{t("new.hint")}</p>
         <ul className="chips wrap">
-          {prompts.map((p) => (
-            <li key={p}><button className="chip" onClick={() => { halt(); setText(p); }}>{p}</button></li>
+          {promptKeys.map((k) => (
+            <li key={k}><button className="chip" onClick={() => { halt(); setText(t(k)); }}>{t(k)}</button></li>
           ))}
         </ul>
       </main>

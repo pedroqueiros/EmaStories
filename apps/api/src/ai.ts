@@ -1,4 +1,4 @@
-import { checkRules, GeneratedStorySchema, type GeneratedStory, type Level, type Pronoun } from "@emastories/shared";
+import { checkRules, GeneratedStorySchema, type GeneratedStory, type Language, type Level, type Pronoun } from "@emastories/shared";
 
 /** The child's name never leaves our servers: it is swapped for this token before the AI call (NFR-2). */
 export const NAME_TOKEN = "CHILD";
@@ -8,6 +8,8 @@ export interface GenerateInput {
   pronoun: Pronoun;
   level: Level;
   transcript: string;
+  /** Language of the story (the child's language). */
+  language: Language;
   /** Labels of the caregiver's personal photos (e.g. "Mum", "Home"). Never the photos themselves. */
   photoLabels: string[];
 }
@@ -21,7 +23,11 @@ const LEVEL_HINT: Record<Level, string> = {
   medium: "Simple sentences in a clear sequence of steps. Up to about 9 words.",
   advanced: "Full but short sentences. The child likes to know why, so a calm reason is fine. Up to 12 words.",
 };
-const PRONOUN_HINT: Record<Pronoun, string> = { he: "he/him", she: "she/her", they: "they/them" };
+const PRONOUN_HINT: Record<Pronoun, string> = { he: "he/him (ele)", she: "she/her (ela)", they: "they/them (neutral wording, avoid gendered words where possible)" };
+const LANGUAGE_HINT: Record<Language, string> = {
+  en: "Write the story in simple English.",
+  pt: `Write the whole story, the title and the questions in European Portuguese (português de Portugal), never Brazilian. Use words and spellings of Portugal ("o pequeno-almoço", "a casa de banho", "o autocarro"). Use the plain present tense and the third person. Example of the right register: "Amanhã de manhã o ${NAME_TOKEN} vai ao dentista." / "O dentista olha para os dentes." / "A mãe vai com o ${NAME_TOKEN}." Use the article the child's name normally takes in Portuguese only if natural; ${NAME_TOKEN} is replaced by the real name later, so write "o ${NAME_TOKEN}" only when the pronoun is "he", "a ${NAME_TOKEN}" when "she", and no article for neutral wording.`,
+};
 
 export const SYSTEM_PROMPT = `You write Social Stories in the style of Carol Gray for the caregiver of an autistic child. The story is shown to the child one sentence at a time, each with pictures.
 
@@ -30,11 +36,12 @@ Write 4 to 6 steps. Rules for every sentence:
 - Positive and reassuring. Say what WILL happen. No negatives such as "not", "never", "don't".
 - Never tell the child what they must or should do. Describe what happens and what people do.
 - Third person, using ${NAME_TOKEN} as the child's name exactly as written (it is replaced later), with the pronoun given by the caregiver.
+- The word limit counts words in the language you write.
 - Accurate. Use only facts the caregiver gave you. Do not invent who goes, where, when or how long.
 
 ASK, DO NOT GUESS: if a material fact is missing (for example who goes with the child), still write a sentence that avoids the fact (for example "Someone goes with ${NAME_TOKEN}.") and attach a "question" to that step with 2 to 3 short suggestions. Ask at most 2 questions in total, and none if the caregiver already said it.
 
-Pictures: for each step give 1 to 4 "tokens", the important ideas in order, each a word or short phrase copied from the sentence. "concept" is a single lowercase English keyword in snake_case that a picture library can search (for example "dentist", "tomorrow_morning", "car"). Never give URLs. If a person or place matches one of the caregiver's photo labels, use that label in lowercase as the concept (for example "mum", "home"). The child themselves has the concept "child".
+Pictures: for each step give 1 to 4 "tokens", the important ideas in order, each a word or short phrase copied from the sentence. "concept" is ALWAYS a single lowercase English keyword in snake_case that a picture library can search (for example "dentist", "tomorrow_morning", "car"), even when the story is in another language. Never give URLs. If a person or place matches one of the caregiver's photo labels, use that label as the concept in lowercase ASCII, accents removed and spaces as underscores (for example the label "Mãe" becomes "mae", "Casa da avó" becomes "casa_da_avo"). The child themselves has the concept "child".
 
 End with a calm closing step when the event has a natural end (for example "Afterwards, ${NAME_TOKEN} goes home."). Call submit_story with the result.`;
 
@@ -90,6 +97,7 @@ export function buildRequest(input: GenerateInput, model: string, problems: stri
   const user = [
     `Child: ${NAME_TOKEN} (${PRONOUN_HINT[input.pronoun]}).`,
     `Understanding level: ${input.level}. ${LEVEL_HINT[input.level]}`,
+    `Story language: ${LANGUAGE_HINT[input.language]}`,
     `Photo labels the caregiver has: ${labels.length ? labels.join(", ") : "none"}.`,
     `What the caregiver said: "${maskName(input.transcript, input.childName)}"`,
     problems.length ? `Your previous attempt broke these rules, please fix them:\n- ${problems.join("\n- ")}` : "",

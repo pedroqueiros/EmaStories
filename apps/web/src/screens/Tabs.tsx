@@ -8,12 +8,13 @@ import { api } from "../lib/api";
 import { go } from "../lib/router";
 import { useChild, useSession } from "../lib/session";
 import { recent, remembered } from "../mock/data";
+import { setLocale, useLocale } from "../i18n";
 
 export function Library() {
   const child = useChild();
-  const [filter, setFilter] = useState("All");
-  const filters = ["All", "Favourites", "Routines", "School", "Health"];
-  const shown = recent.filter((s) => filter === "All" || (filter === "Favourites" ? s.favourite : s.category === filter));
+  const [filter, setFilter] = useState("all");
+  const filters = [["all", t("library.all")], ["favourites", t("library.favourites")], ["routines", t("cat.routines")], ["school", t("cat.school")], ["health", t("cat.health")]] as const;
+  const shown = recent.filter((s) => filter === "all" || (filter === "favourites" ? s.favourite : s.category === filter));
   return (
     <TabScreen active="/library">
       <div className="pad">
@@ -24,16 +25,16 @@ export function Library() {
           <input type="search" placeholder={t("library.search")} />
         </label>
         <ul className="chips scroll-x" role="tablist" aria-label="Filter">
-          {filters.map((f) => (
-            <li key={f}><button role="tab" aria-selected={filter === f} className={filter === f ? "chip on" : "chip"} onClick={() => setFilter(f)}>{f}</button></li>
+          {filters.map(([k, label]) => (
+            <li key={k}><button role="tab" aria-selected={filter === k} className={filter === k ? "chip on" : "chip"} onClick={() => setFilter(k)}>{label}</button></li>
           ))}
         </ul>
         <ul className="list">
           {shown.map((s) => (
             <li key={s.id} className="card story-row">
               <div className="grow">
-                <strong>{s.title}</strong>
-                <div className="muted small">{s.when} · {t("library.steps", { n: s.steps })}</div>
+                <strong>{t(s.title)}</strong>
+                <div className="muted small">{t(s.when)} · {t("library.steps", { n: s.steps })}</div>
               </div>
               <a href="#/child" className="btn small primary">{t("review.show", { name: child.name })}</a>
             </li>
@@ -60,11 +61,11 @@ export function Gallery() {
 export function Settings() {
   const child = useChild();
   const { setMe } = useSession();
-  const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+  const locale = useLocale();
   const rows: [string, string][] = [
     [t("settings.name"), child.name],
-    [t("settings.wording"), cap(child.pronoun)],
-    [t("settings.level"), cap(child.level)],
+    [t("settings.wording"), t(`pronoun.${child.pronoun}`)],
+    [t("settings.level"), t(`level.${child.level}`)],
   ];
   return (
     <TabScreen active="/settings">
@@ -84,7 +85,16 @@ export function Settings() {
         </section>
         <section className="card">
           <h2>{t("settings.language")}</h2>
-          <dl className="kv"><div><dt>{t("settings.appLanguage")}</dt><dd>English</dd></div><div><dt>{t("settings.voice")}</dt><dd>{t("settings.voiceDefault")}</dd></div></dl>
+          <p id="lang-label" className="label">{t("settings.appLanguage")}</p>
+          <div role="radiogroup" aria-labelledby="lang-label" className="row">
+            {(["pt", "en"] as const).map((l) => (
+              <button key={l} role="radio" aria-checked={locale === l} className={locale === l ? "option on" : "option"} onClick={() => setLocale(l)} lang={l}>
+                <strong>{t(`settings.langName.${l}`)}</strong>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">{t("settings.langHint")}</p>
+          <dl className="kv"><div><dt>{t("settings.voice")}</dt><dd>{t("settings.voiceDefault")}</dd></div></dl>
         </section>
         <section className="card">
           <h2>{t("settings.privacy")}</h2>
