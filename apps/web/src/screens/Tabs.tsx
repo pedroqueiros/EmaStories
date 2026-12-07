@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { TabScreen } from "../components/Screen";
 import { Icon } from "../components/Icon";
@@ -9,6 +9,7 @@ import { go } from "../lib/router";
 import { useChild, useSession } from "../lib/session";
 import { recent, remembered } from "../mock/data";
 import { setLocale, useLocale } from "../i18n";
+import { findVoice, speak } from "../lib/speech";
 
 export function Library() {
   const child = useChild();
@@ -62,6 +63,12 @@ export function Settings() {
   const child = useChild();
   const { setMe } = useSession();
   const locale = useLocale();
+  // undefined while looking, null when the device has no voice for the language.
+  const [voice, setVoice] = useState<SpeechSynthesisVoice | null | undefined>(undefined);
+  useEffect(() => {
+    setVoice(undefined);
+    void findVoice(locale).then((v) => setVoice(v ?? null));
+  }, [locale]);
   const rows: [string, string][] = [
     [t("settings.name"), child.name],
     [t("settings.wording"), t(`pronoun.${child.pronoun}`)],
@@ -94,7 +101,11 @@ export function Settings() {
             ))}
           </div>
           <p className="muted small">{t("settings.langHint")}</p>
-          <dl className="kv"><div><dt>{t("settings.voice")}</dt><dd>{t("settings.voiceDefault")}</dd></div></dl>
+          <p className="label">{t("settings.voice")}</p>
+          <p className={voice === null ? "small err" : "muted small"} role="status">
+            {voice === undefined ? "…" : voice ? t("settings.voiceFound", { name: `${voice.name} (${voice.lang})` }) : t("settings.voiceNone")}
+          </p>
+          <button className="btn outline" onClick={() => void speak(t("settings.voiceSample"), locale)}><Icon name="speaker" /> {t("settings.voiceTest")}</button>
         </section>
         <section className="card">
           <h2>{t("settings.privacy")}</h2>
