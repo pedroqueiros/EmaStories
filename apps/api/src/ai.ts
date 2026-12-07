@@ -93,13 +93,13 @@ export function buildRequest(input: GenerateInput, model: string, problems: stri
     `Photo labels the caregiver has: ${labels.length ? labels.join(", ") : "none"}.`,
     `What the caregiver said: "${maskName(input.transcript, input.childName)}"`,
     problems.length ? `Your previous attempt broke these rules, please fix them:\n- ${problems.join("\n- ")}` : "",
+    "Respond only by calling the submit_story tool.",
   ].filter(Boolean).join("\n");
   return {
     model,
     max_tokens: 1500,
     system: SYSTEM_PROMPT,
     tools: [TOOL],
-    tool_choice: { type: "tool", name: "submit_story" },
     messages: [{ role: "user", content: user }],
   };
 }
@@ -144,7 +144,14 @@ async function callOnce(env: AiEnv, input: GenerateInput, problems: string[]): P
 
 /** Generate a story, retrying once if the deterministic rule check finds problems (FR-4.3). */
 export async function generateStory(env: AiEnv, input: GenerateInput) {
-  let story = await callOnce(env, input, []);
+  // Some models cannot be forced to call a tool, so a reply in the wrong shape gets one more try.
+  let story: GeneratedStory;
+  try {
+    story = await callOnce(env, input, []);
+  } catch (e) {
+    if (!(e instanceof AiError && e.kind === "invalid")) throw e;
+    story = await callOnce(env, input, ["You must reply by calling submit_story with every required field."]);
+  }
   let notes = checkRules(story.steps, input.level);
   if (notes.length) {
     try {

@@ -87,3 +87,19 @@ describe("upstream errors", () => {
     globalThis.fetch = orig;
   });
 });
+
+describe("tool use", () => {
+  it("does not force tool_choice, which some models reject", () => {
+    expect(buildRequest(input, "m")).not.toHaveProperty("tool_choice");
+  });
+  it("retries once when the reply has no tool call", async () => {
+    const orig = globalThis.fetch;
+    let n = 0;
+    const story = { title: "T", steps: [1, 2, 3].map((i) => ({ text: `CHILD is at home ${i}.`, tokens: [{ word: "home", concept: "home", kind: "place" }] })) };
+    globalThis.fetch = (async () => new Response(JSON.stringify({ content: n++ === 0 ? [{ type: "text", text: "Sure!" }] : [{ type: "tool_use", name: "submit_story", input: story }] }))) as typeof fetch;
+    const r = await generateStory({ ANTHROPIC_API_KEY: "k" }, input);
+    globalThis.fetch = orig;
+    expect(n).toBe(2);
+    expect(r.story.steps).toHaveLength(3);
+  });
+});
